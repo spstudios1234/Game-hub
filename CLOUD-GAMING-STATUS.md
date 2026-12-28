@@ -1,0 +1,38 @@
+# Game Hub Cloud Gaming
+
+## Current implementation
+
+The Game Hub website now includes:
+- Supabase-backed game catalog entries (private to their owner by default).
+- A cloud-session queue for saved Game Hub projects and catalog entries.
+- Session status/history for the signed-in user.
+- Row Level Security on host registrations, catalog entries, and sessions.
+
+Supabase stores metadata and signaling state. It does not run games or provide a GPU.
+
+## What is still required for actual streaming
+
+A compatible cloud host must be provisioned separately. It needs:
+1. A GPU-enabled Linux or Windows machine in a region close to the players.
+2. Hardware video encoding where available (for example, NVENC, AMF, or VA-API).
+3. A WebRTC streaming process for low-latency video/audio and input.
+4. A host agent that authenticates securely, claims queued sessions, launches only approved game builds, and reports status.
+5. A WebRTC signaling service that exchanges offers, answers, and ICE candidates using the Supabase session records.
+6. A strict game allowlist and process/container isolation. Never accept arbitrary shell commands from browser users.
+
+## Supported game scope
+
+- Game Hub projects: require a packaged playable build and a compatible host runtime. The current scene JSON editor preview is not yet a packaged game executable.
+- External web games: a URL can be catalogued, but remote streaming requires a host/browser runtime if the goal is to offload rendering. An ordinary iframe still renders on the player's device.
+- External PC/Android games: require a lawful, compatible build and a host runtime for that operating system. A URL alone cannot run a Windows, console, or Android game.
+
+## Honest status
+
+The current commit implements the website-side library and session queue only. It does not yet connect a GPU host, launch an external game, or stream video. Do not display a session as running until a host agent has actually connected and WebRTC media is flowing.
+
+## Security
+
+- Never place a Supabase service-role/secret key in the browser.
+- Browser users must only create/read their own sessions and catalog entries under RLS.
+- Host credentials must be server-side and scoped; never accept arbitrary command lines or executable URLs from users.
+- Keep public game catalog entries separate from private user entries.
