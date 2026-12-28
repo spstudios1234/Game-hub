@@ -63,6 +63,18 @@ let saved=localStorage.getItem('gamehub-project-name');if(saved)document.querySe
   <div class="cloud-note" id="cloudUserLabel"></div>
   <div class="cloud-actions"><button class="primary" id="cloudSave">☁ Save current game</button><button id="cloudRefresh">Refresh list</button><button id="cloudSignOut">Sign out</button></div>
   <div class="cloud-list"><b style="font-size:11px">YOUR CLOUD GAMES</b><div id="cloudProjects" class="empty" style="margin-top:8px">No projects loaded yet.</div></div>
+  <div class="cloud-list"><b style="font-size:11px">☁ CLOUD PLAY · GAME LIBRARY</b>
+   <p class="empty">Add a compatible hosted web game or a game that your cloud host can run. Saving a link does not make an unsupported game streamable.</p>
+   <label>Game title</label><input id="cgTitle" maxlength="80" placeholder="Game title">
+   <label>Runtime</label><select id="cgRuntime" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;margin-top:5px"><option value="web">Web game</option><option value="linux">Linux game (host required)</option><option value="windows">Windows game (host required)</option><option value="android">Android game (host required)</option></select>
+   <label>Game URL (HTTPS, for web builds)</label><input id="cgUrl" type="url" placeholder="https://example.com/game">
+   <label>Description</label><input id="cgDescription" maxlength="240" placeholder="Optional details">
+   <div class="cloud-actions"><button class="primary" id="cgAdd">＋ Add to cloud library</button><button id="cgRefresh">Refresh</button></div>
+   <div id="cgCatalog" class="empty" style="margin-top:8px">Loading cloud library…</div>
+  </div>
+  <div class="cloud-list"><b style="font-size:11px">CLOUD SESSION QUEUE</b><div id="cgSessions" class="empty" style="margin-top:8px">No sessions yet.</div>
+   <div class="cloud-note">Cloud streaming needs an online GPU host agent. This page can create and track launch requests, but it cannot provide GPU compute by itself.</div>
+  </div>
  </div>
  <div class="cloud-note" id="cloudMessage" role="status">Your local save still works without signing in.</div>
  <div class="cloud-actions" style="justify-content:flex-end"><button id="cloudClose">Close</button></div>
@@ -80,15 +92,56 @@ let saved=localStorage.getItem('gamehub-project-name');if(saved)document.querySe
  const top=document.querySelector('.top');
  const account=document.createElement('button');account.id='cloudAccount';account.textContent='Account';top.insertBefore(account,top.querySelector('.spacer'));
  const cloudSaveTop=document.createElement('button');cloudSaveTop.id='cloudSaveTop';cloudSaveTop.textContent='☁ Save';top.insertBefore(cloudSaveTop,top.querySelector('.spacer'));
+ const cloudPlayTop=document.createElement('button');cloudPlayTop.id='cloudPlayTop';cloudPlayTop.textContent='☁ Cloud Play';top.insertBefore(cloudPlayTop,top.querySelector('.spacer'));
+ cloudPlayTop.onclick=async()=>{modal.classList.add('open');await refreshSession();if(currentUser){await loadCatalog();await loadCloudSessions()}else say('Sign in to use Cloud Play.')};
  account.onclick=()=>{modal.classList.add('open');refreshSession()};
  cloudSaveTop.onclick=async()=>{modal.classList.add('open');await refreshSession();if(currentUser)await saveCloud()};
  document.getElementById('cloudClose').onclick=()=>modal.classList.remove('open');
  async function refreshSession(){const {data,error}=await sb.auth.getSession();if(error){say(error.message);return}setUser(data.session?.user||null)}
- function setUser(user){currentUser=user;authArea.style.display=user?'none':'block';signedArea.style.display=user?'block':'none';account.textContent=user?'Account ✓':'Account';if(user){document.getElementById('cloudUserLabel').textContent='Signed in as '+user.email;loadProjects()}else{activeProjectId=null;list.textContent='Sign in to see your cloud games.'}}
+ function setUser(user){currentUser=user;authArea.style.display=user?'none':'block';signedArea.style.display=user?'block':'none';account.textContent=user?'Account ✓':'Account';if(user){document.getElementById('cloudUserLabel').textContent='Signed in as '+user.email;loadProjects();loadCatalog();loadCloudSessions()}else{activeProjectId=null;list.textContent='Sign in to see your cloud games.'}}
  async function signIn(){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||!password){say('Enter your email and password.');return}say('Signing in…');const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){say(error.message);return}setUser(data.user);say('Signed in. Your cloud games are ready.')}
  async function signUp(){const email=document.getElementById('cloudEmail').value.trim(),password=document.getElementById('cloudPassword').value;if(!email||password.length<6){say('Enter an email and a password with at least 6 characters.');return}say('Creating your account…');const {data,error}=await sb.auth.signUp({email,password});if(error){say(error.message);return}if(data.session){setUser(data.user);say('Account created and signed in.')}else{say('Account created. Check your email for the confirmation link, then sign in here.');}}
  async function saveCloud(){if(!currentUser){say('Sign in first to save to the cloud.');return}if(!window.gameHubGetScene){say('The scene editor is not ready yet.');return}const name=(document.querySelector('.project')?.textContent||'Untitled Game').replace(/\s*▾\s*$/,'').trim()||'Untitled Game';const row={user_id:currentUser.id,name,scene:{objects:window.gameHubGetScene()},updated_at:new Date().toISOString()};say('Saving to StudyHub Supabase…');let q;if(activeProjectId){q=sb.from('game_projects').update(row).eq('id',activeProjectId).eq('user_id',currentUser.id).select().single()}else{q=sb.from('game_projects').insert(row).select().single()}const {data,error}=await q;if(error){say('Cloud save failed: '+error.message);return}activeProjectId=data.id;window.gameHubSave();say('Saved to your StudyHub cloud storage.');await loadProjects()}
- async function loadProjects(){if(!currentUser)return;list.textContent='Loading…';const {data,error}=await sb.from('game_projects').select('id,name,updated_at,created_at,scene').eq('user_id',currentUser.id).order('updated_at',{ascending:false});if(error){list.textContent='Could not load projects: '+error.message;return}if(!data.length){list.textContent='No cloud games yet. Build a scene and tap “Save current game”.';return}list.innerHTML='';data.forEach(p=>{const item=document.createElement('div');item.className='cloud-item';const label=document.createElement('span');label.textContent=p.name+' · '+new Date(p.updated_at||p.created_at).toLocaleDateString();const actions=document.createElement('span');actions.style.display='flex';actions.style.gap='5px';const btn=document.createElement('button');btn.textContent='Edit';btn.onclick=()=>{const objs=p.scene?.objects||[];window.gameHubStop?.();window.gameHubLoadScene(objs);activeProjectId=p.id;document.querySelector('.project').textContent=p.name+' ▾';localStorage.setItem('gamehub-project-name',p.name);window.gameHubSave();say('Loaded “'+p.name+'” in the editor.');};const run=document.createElement('button');run.className='primary';run.textContent='▶ Run';run.onclick=()=>{const objs=p.scene?.objects||[];window.gameHubStop?.();window.gameHubLoadScene(objs);activeProjectId=p.id;document.querySelector('.project').textContent=p.name+' ▾';modal.classList.remove('open');window.gameHubRun();say('Running “'+p.name+'” in Game Runner.');};actions.append(btn,run);item.append(label,actions);list.append(item)})}
+ async function loadProjects(){if(!currentUser)return;list.textContent='Loading…';const {data,error}=await sb.from('game_projects').select('id,name,updated_at,created_at,scene').eq('user_id',currentUser.id).order('updated_at',{ascending:false});if(error){list.textContent='Could not load projects: '+error.message;return}if(!data.length){list.textContent='No cloud games yet. Build a scene and tap “Save current game”.';return}list.innerHTML='';data.forEach(p=>{const item=document.createElement('div');item.className='cloud-item';const label=document.createElement('span');label.textContent=p.name+' · '+new Date(p.updated_at||p.created_at).toLocaleDateString();const actions=document.createElement('span');actions.style.display='flex';actions.style.gap='5px';const btn=document.createElement('button');btn.textContent='Edit';btn.onclick=()=>{const objs=p.scene?.objects||[];window.gameHubStop?.();window.gameHubLoadScene(objs);activeProjectId=p.id;document.querySelector('.project').textContent=p.name+' ▾';localStorage.setItem('gamehub-project-name',p.name);window.gameHubSave();say('Loaded “'+p.name+'” in the editor.');};const run=document.createElement('button');run.className='primary';run.textContent='▶ Run';run.onclick=()=>{const objs=p.scene?.objects||[];window.gameHubStop?.();window.gameHubLoadScene(objs);activeProjectId=p.id;document.querySelector('.project').textContent=p.name+' ▾';modal.classList.remove('open');window.gameHubRun();say('Running “'+p.name+'” in Game Runner.');};const cloudRun=document.createElement('button');cloudRun.textContent='☁ Cloud';cloudRun.onclick=()=>queueCloudSession(p.name,null);actions.append(btn,run,cloudRun);item.append(label,actions);list.append(item)})}
+ async function loadCatalog(){
+  const box=document.getElementById('cgCatalog');if(!currentUser||!box)return;
+  box.textContent='Loading games…';
+  const {data,error}=await sb.from('cloud_game_catalog').select('id,title,description,runtime,launch_url,visibility,created_at').order('created_at',{ascending:false}).limit(30);
+  if(error){box.textContent='Library error: '+error.message;return}
+  if(!data.length){box.textContent='No games added yet. Add a compatible game above.';return}
+  box.innerHTML='';
+  data.forEach(g=>{const row=document.createElement('div');row.className='cloud-item';
+   const meta=document.createElement('span');meta.textContent=g.title+' · '+g.runtime.toUpperCase()+(g.launch_url?' · URL added':'');
+   const launch=document.createElement('button');launch.className='primary';launch.textContent='Queue cloud play';launch.onclick=()=>queueCloudSession(g.title,g.id);
+   row.append(meta,launch);box.append(row);
+  });
+ }
+ async function addCatalogGame(){
+  const title=document.getElementById('cgTitle').value.trim(),runtime=document.getElementById('cgRuntime').value,url=document.getElementById('cgUrl').value.trim(),description=document.getElementById('cgDescription').value.trim();
+  if(!title){say('Enter a game title first.');return}
+  if(url&&!/^https:\/\//i.test(url)){say('Only HTTPS game URLs are accepted.');return}
+  if(runtime==='web'&&!url){say('Add the HTTPS URL of the web game build.');return}
+  const {error}=await sb.from('cloud_game_catalog').insert({owner_user_id:currentUser.id,title,runtime,launch_url:url||null,description,visibility:'private'});
+  if(error){say('Could not add game: '+error.message);return}
+  document.getElementById('cgTitle').value='';document.getElementById('cgUrl').value='';document.getElementById('cgDescription').value='';
+  say('Added to your cloud game library. A GPU host is still required for streamed play.');await loadCatalog();
+ }
+ async function queueCloudSession(title,gameId){
+  if(!currentUser){say('Sign in first.');return}
+  const {data,error}=await sb.from('cloud_game_sessions').insert({user_id:currentUser.id,game_id:gameId||null,game_title:title,status:'queued'}).select('id,status').single();
+  if(error){say('Could not queue cloud session: '+error.message);return}
+  say('Cloud launch request queued. Session '+data.id.slice(0,8)+'. Waiting for a compatible GPU host agent; no host is currently connected to this website.');
+  await loadCloudSessions();
+ }
+ async function loadCloudSessions(){
+  const box=document.getElementById('cgSessions');if(!currentUser||!box)return;
+  const {data,error}=await sb.from('cloud_game_sessions').select('id,game_title,status,created_at,error_message').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(8);
+  if(error){box.textContent='Session history error: '+error.message;return}
+  if(!data.length){box.textContent='No cloud sessions yet.';return}
+  box.innerHTML='';data.forEach(s=>{const row=document.createElement('div');row.className='cloud-item';const label=document.createElement('span');label.textContent=s.game_title+' · '+s.status.toUpperCase();const detail=document.createElement('small');detail.style.color='#758097';detail.textContent=s.error_message||new Date(s.created_at).toLocaleString();const wrap=document.createElement('div');wrap.append(label,document.createElement('br'),detail);row.append(wrap);box.append(row)});
+ }
+ document.getElementById('cgAdd').onclick=addCatalogGame;document.getElementById('cgRefresh').onclick=async()=>{await loadCatalog();await loadCloudSessions()};
+
  document.getElementById('cloudSignIn').onclick=signIn;document.getElementById('cloudSignUp').onclick=signUp;
  document.getElementById('cloudSave').onclick=saveCloud;document.getElementById('cloudRefresh').onclick=loadProjects;
  document.getElementById('cloudSignOut').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){say(error.message);return}setUser(null);say('Signed out.')};
