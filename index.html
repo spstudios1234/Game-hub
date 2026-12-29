@@ -160,4 +160,79 @@ let saved=localStorage.getItem('gamehub-project-name');if(saved)document.querySe
 </style><div id="runnerHud"><div class="runner-top"><span class="runner-pill">▶ GAME RUNNER</span><button id="runnerExit">✕ Exit game</button></div><div class="runner-controls"><button class="up" data-key="KeyW">▲</button><button class="left" data-key="KeyA">◀</button><button class="down" data-key="KeyS">▼</button><button class="right" data-key="KeyD">▶</button></div><button class="jump" id="runnerJump">JUMP</button><div class="runner-help">WASD / Arrow keys to move · Space to jump</div></div>
 <script>
 (()=>{document.getElementById('runnerExit').onclick=()=>window.gameHubStop();document.querySelectorAll('#runnerHud [data-key]').forEach(b=>{const k=b.dataset.key;const down=e=>{e.preventDefault();window.dispatchEvent(new KeyboardEvent('keydown',{code:k,bubbles:true}))};const up=e=>{e.preventDefault();window.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}))};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});const j=document.getElementById('runnerJump');j.addEventListener('pointerdown',e=>{e.preventDefault();window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}))});j.addEventListener('pointerup',()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'Space',bubbles:true})));})();
-</script></body></html>
+</script>
+<style>
+/* GAME HUB REMOTE PLAYER */
+.remote-player{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.remote-player video{display:block;width:100%;aspect-ratio:16/9;background:#101522;border-radius:9px;object-fit:contain}
+.remote-status{font-size:11px;color:#59657b;margin:8px 0;line-height:1.5}
+.remote-controls{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:9px}
+.remote-controls button{min-width:48px;min-height:42px;touch-action:none;font-size:14px}
+.remote-controls .jump-control{min-width:76px}
+.remote-player .remote-note{font-size:10px;color:#758097;line-height:1.5;margin-top:8px}
+</style>
+<section class="remote-player" id="gameHubRemotePlayer">
+ <b style="font-size:11px">📺 GAME HUB REMOTE PLAYER</b>
+ <p class="remote-status" id="remoteStatus" role="status">Not connected. A compatible GPU host and WebRTC signaling service are still required.</p>
+ <video id="remoteVideo" playsinline autoplay muted controls></video>
+ <div class="remote-controls" aria-label="Remote game controls">
+  <button data-remote-key="KeyW" aria-label="Move up">▲</button>
+ </div>
+ <div class="remote-controls">
+  <button data-remote-key="KeyA" aria-label="Move left">◀</button>
+  <button data-remote-key="KeyS" aria-label="Move down">▼</button>
+  <button data-remote-key="KeyD" aria-label="Move right">▶</button>
+  <button class="jump-control" data-remote-key="Space">JUMP</button>
+ </div>
+ <p class="remote-note">Controls send input only after a host creates an authenticated WebRTC data channel. This panel does not create a host or start a cloud session by itself.</p>
+</section>
+<script>
+(()=> {
+ const video=document.getElementById('remoteVideo');
+ const status=document.getElementById('remoteStatus');
+ let peer=null, channel=null, stream=null;
+ const setStatus=t=>{status.textContent=t};
+ function send(type,code,pressed){
+  if(!channel||channel.readyState!=='open')return;
+  channel.send(JSON.stringify({type,code,pressed,at:Date.now()}));
+ }
+ function attach(pc){
+  if(!pc||typeof pc.addEventListener!=='function')throw new Error('A valid RTCPeerConnection is required.');
+  peer=pc;
+  pc.addEventListener('track',event=>{
+   if(event.streams&&event.streams[0]){stream=event.streams[0];video.srcObject=stream;video.play().catch(()=>{});setStatus('Remote video received. Waiting for the host input channel…');}
+  });
+  pc.addEventListener('datachannel',event=>{
+   channel=event.channel;
+   channel.addEventListener('open',()=>setStatus('Connected to host. Remote video and input channel are ready.'));
+   channel.addEventListener('close',()=>setStatus('Host input channel closed.'));
+   channel.addEventListener('error',()=>setStatus('Host input channel error.'));
+   if(channel.readyState==='open')setStatus('Connected to host. Remote video and input channel are ready.');
+  });
+  pc.addEventListener('connectionstatechange',()=>{
+   if(pc.connectionState==='failed'||pc.connectionState==='disconnected'||pc.connectionState==='closed')
+    setStatus('Remote connection '+pc.connectionState+'.');
+  });
+  setStatus('WebRTC peer attached; waiting for host media and input channel.');
+ }
+ document.querySelectorAll('[data-remote-key]').forEach(button=>{
+  const code=button.dataset.remoteKey;
+  const down=e=>{e.preventDefault();send('key',code,true)};
+  const up=e=>{e.preventDefault();send('key',code,false)};
+  button.addEventListener('pointerdown',down);
+  button.addEventListener('pointerup',up);
+  button.addEventListener('pointercancel',up);
+  button.addEventListener('pointerleave',up);
+ });
+ window.addEventListener('keydown',e=>{
+  if(['KeyW','KeyA','KeyS','KeyD','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&document.getElementById('gameHubRemotePlayer').getClientRects().length)send('key',e.code,true);
+ });
+ window.addEventListener('keyup',e=>send('key',e.code,false));
+ window.GameHubRemotePlayer={
+  attach,
+  getStatus:()=>({peerState:peer?.connectionState||'not-attached',channelState:channel?.readyState||'not-open',videoReady:!!video.srcObject}),
+  sendPointer:(x,y,pressed)=>send('pointer','',!!pressed)
+ };
+})();
+</script>
+</body></html>
