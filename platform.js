@@ -44,6 +44,6 @@
  // A small floating return control is added when the editor is open.
  const back=document.createElement('button');back.textContent='← Game Hub';back.style.cssText='position:fixed;z-index:9999;top:8px;left:8px;padding:10px 14px;border-radius:9px;background:#171d2c;color:white;border:1px solid #526cf5;font-weight:700';back.onclick=studioBack;document.body.appendChild(back);const oldOpen=openStudio;openStudio=()=>{oldOpen();back.style.display='block'};studioBack=()=>{back.style.display='none';document.body.classList.add('gh-platform-mode');root.style.display='block';go('Home')};
  const {data:{session}}=await sb.auth.getSession();if(session?.user){await setUser(session.user)}else user=null;
- sb.auth.onAuthStateChange(async(_e,s)=>{if(s?.user){await setUser(s.user)}else{user=null;profile=null}});
+ sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>{if(s?.user)setUser(s.user);else{user=null;profile=null}},0)});
  shell();await fetchGames();renderPage(); 
 })();
