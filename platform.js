@@ -1,5 +1,5 @@
 
-(()=> {
+(async()=> {
  const URL='https://lmflzhnditioisnuqksj.supabase.co';
  const KEY='sb_publishable_s1gncrvwJ2kJ_n9HCUqEnQ_M2-C7c_E';
  const sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
