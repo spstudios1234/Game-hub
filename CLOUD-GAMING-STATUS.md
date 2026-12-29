@@ -109,3 +109,17 @@ Official references reviewed:
 - https://huggingface.co/docs/hub/en/spaces-zerogpu
 - https://research.google.com/colaboratory/faq.html
 - https://modal.com/pricing
+
+
+## Remote player UI and mobile input bridge added (2026-12-29)
+
+The Cloud modal now includes a remote video player area and touch controls.
+The browser exposes `window.GameHubRemotePlayer.attach(peerConnection)` for a
+future authenticated signaling/host integration. Once a peer connection
+receives a media track and an input data channel, the panel can display the
+remote stream and send simple key-press JSON messages over that channel.
+
+This is a client-side integration point only. The website does not yet create
+or negotiate a peer connection, no signaling endpoint is connected, and no
+host-side input protocol/runtime exists. The UI must remain visibly
+disconnected until a real host supplies media and an open data channel.
