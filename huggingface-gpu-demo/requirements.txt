@@ -1,3 +1,2 @@
-gradio==5.50.0
-spaces
-torch
+# Hugging Face Spaces provides compatible Gradio, PyTorch, and spaces packages.
+# Keep this file free of duplicate version pins to avoid build conflicts.
