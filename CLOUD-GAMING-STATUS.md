@@ -63,3 +63,14 @@ The Supabase control-plane permissions were tightened and verified:
 - The migration is committed at `supabase/migrations/20261229135956_harden_cloud_host_and_session_client_permissions.sql`.
 
 The live database was checked after migration: the expected read/insert policies remain, the client update policies are gone, and authenticated table grants are limited to SELECT on hosts and SELECT/INSERT on sessions. No Edge Functions or GPU host agent are deployed yet, so host lifecycle and signaling must be added through a trusted backend before streaming can work.
+
+## Trusted host control RPCs added (2026-12-29)
+
+Three database functions are now deployed:
+- `register_cloud_game_host`: creates or refreshes a backend-managed host record.
+- `heartbeat_cloud_game_host`: refreshes the host heartbeat and runtime capabilities.
+- `claim_cloud_game_session`: atomically leases one unexpired queued session to a recently healthy host using row locking / `SKIP LOCKED`.
+
+All three functions are executable only by the Supabase `service_role`; verification confirmed that neither `anon` nor `authenticated` can execute them. The matching migration is committed at `supabase/migrations/20261229142000_add_trusted_cloud_host_control_rpcs.sql`.
+
+These RPCs are control-plane foundations only. No host has been registered, no host agent is running, and no session is claimed by a real worker. Do not set a host online from the browser. The next prerequisite is a trusted host runtime and a server-side credential path; the service-role key must never be placed in the website or public repository. The Hugging Face ZeroGPU diagnostic is not suitable for this persistent host role.
