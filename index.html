@@ -50,7 +50,7 @@ let saved=localStorage.getItem('gamehub-project-name');if(saved)document.querySe
 </script>
 
 <style>
-.cloud-modal{position:fixed;inset:0;z-index:50;background:#11182799;display:none;align-items:center;justify-content:center;padding:14px}.cloud-modal.open{display:flex}.cloud-card{background:#fff;border-radius:15px;padding:20px;width:min(480px,100%);max-height:90dvh;overflow:auto;box-shadow:0 20px 70px #0004}.cloud-card h2{margin:0 0 6px;font-size:18px}.cloud-card p{font-size:12px;color:#667085;line-height:1.55}.cloud-card label{display:block;font-size:11px;font-weight:700;margin-top:10px}.cloud-card input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin-top:5px}.cloud-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.cloud-list{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.cloud-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.cloud-note{font-size:11px;background:#f3f5fa;padding:10px;border-radius:8px;margin-top:10px;color:#59657b;line-height:1.5}
+.cloud-modal{position:fixed;inset:0;z-index:50;background:#11182799;display:none;align-items:center;justify-content:center;padding:14px}.cloud-modal.open{display:flex}.cloud-card{background:#fff;border-radius:15px;padding:20px;width:min(480px,100%);max-height:90dvh;overflow:auto;box-shadow:0 20px 70px #0004}.cloud-card h2{margin:0 0 6px;font-size:18px}.cloud-card p{font-size:12px;color:#667085;line-height:1.55}.cloud-card label{display:block;font-size:11px;font-weight:700;margin-top:10px}.cloud-card input{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;margin-top:5px}.cloud-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.cloud-list{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.cloud-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.cloud-note{font-size:11px;background:#f3f5fa;padding:10px;border-radius:8px;margin-top:10px;color:#59657b;line-height:1.5}.cloud-link{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:9px 12px;border-radius:8px;background:#526cf5;color:#fff;text-decoration:none;font-size:11px;font-weight:700}.cloud-link:focus{outline:2px solid #20283a;outline-offset:2px}
 </style>
 <div class="cloud-modal" id="cloudModal"><div class="cloud-card">
  <h2>☁ Game Hub Cloud</h2><p>Sign in with the same StudyHub account to access your saved Game Hub projects.</p>
@@ -58,6 +58,12 @@ let saved=localStorage.getItem('gamehub-project-name');if(saved)document.querySe
   <label>Email</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="you@example.com">
   <label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Your account password">
   <div class="cloud-actions"><button class="primary" id="cloudSignIn">Sign in</button><button id="cloudSignUp">Create account</button></div>
+ </div>
+ <div class="cloud-list">
+  <b style="font-size:11px">⚡ GPU SERVICE TEST</b>
+  <p class="empty">Your Hugging Face Space can run a short shared-GPU diagnostic test. It is not a permanent game server and does not stream games to this device.</p>
+  <a id="gpuTestLink" class="cloud-link" href="https://huggingface.co/spaces/keralaplayer1/game-hub-gpu-server" target="_blank" rel="noopener noreferrer">Open Game Hub GPU Test ↗</a>
+  <div class="cloud-note">A successful GPU test confirms only that a short GPU computation ran. Actual cloud gaming still needs an online host agent, a compatible game runtime, WebRTC video streaming, and input relay.</div>
  </div>
  <div id="cloudSignedArea" style="display:none">
   <div class="cloud-note" id="cloudUserLabel"></div>
