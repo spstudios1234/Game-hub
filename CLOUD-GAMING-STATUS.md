@@ -83,3 +83,29 @@ A starter script and setup guide now exist under `host-agent/`:
 - `host-agent/README.md` documents server-side environment variables and security requirements.
 
 This is intentionally heartbeat-only: it does not claim sessions, launch games, accept player input, or stream media. It has not been deployed or run, and no GPU host is registered by this change. Keep the service-role key in a trusted host's private environment only; never add it to the website or GitHub source.
+
+
+## Free-host feasibility review (2026-12-29)
+
+A review of current official hosting documentation found no suitable guaranteed,
+always-on, free GPU host for production game streaming:
+
+- Hugging Face ZeroGPU is shared, quota-based compute intended for Gradio GPU
+  functions, not a persistent interactive game-streaming machine.
+- Google Colab free GPU access is not guaranteed; runtime availability and
+  limits vary, and free runtimes are time-limited.
+- Modal's Starter plan advertises an included monthly compute allowance, but
+  usage beyond the allowance is pay-as-you-go; this is not a permanently free
+  dedicated GPU server.
+
+Therefore Game Hub should not claim 24/7 free cloud gaming. Keep the Hugging
+Face Space as a short GPU diagnostic only. A future prototype can use an
+approved, temporary compute session for a controlled demo, but must show
+availability/expiry clearly and must not promise uninterrupted play. Do not
+configure billing or purchase compute as part of this project without a
+guardian's involvement.
+
+Official references reviewed:
+- https://huggingface.co/docs/hub/en/spaces-zerogpu
+- https://research.google.com/colaboratory/faq.html
+- https://modal.com/pricing
