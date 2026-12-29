@@ -19,3 +19,7 @@ Open `index.html` in a modern browser with an internet connection. Three.js is l
 Repository Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
 
 This is an early editor prototype, not a complete Unity replacement. Local Save stores data in the current browser; Export downloads a portable JSON scene.
+
+## Cloud gaming roadmap
+
+See [CLOUD-GAMING-STATUS.md](CLOUD-GAMING-STATUS.md) for the current implementation status and [CLOUD-HOST-AGENT-PLAN.md](CLOUD-HOST-AGENT-PLAN.md) for the secure host-agent architecture and implementation order. The Hugging Face GPU test is diagnostic only; it is not a persistent game host.
