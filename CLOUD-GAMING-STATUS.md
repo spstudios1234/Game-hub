@@ -53,3 +53,13 @@ This link opens the Space so the user can manually run its short ZeroGPU test. I
 - End-to-end tests proving that video is actually flowing before a session is marked as running.
 
 Supabase remains the metadata/session coordination layer; it is not the compute host.
+
+## Security hardening completed (2026-12-29)
+
+The Supabase control-plane permissions were tightened and verified:
+- Browser users can read their own sessions (and sessions assigned to them) and create only new `queued` requests for themselves.
+- Browser users cannot update session lifecycle status, assign a host, write WebRTC signaling payloads, or delete sessions.
+- The host registry is backend-managed; authenticated browser users have read-only access to their own host record and cannot register or mark a host online themselves.
+- The migration is committed at `supabase/migrations/20261229135956_harden_cloud_host_and_session_client_permissions.sql`.
+
+The live database was checked after migration: the expected read/insert policies remain, the client update policies are gone, and authenticated table grants are limited to SELECT on hosts and SELECT/INSERT on sessions. No Edge Functions or GPU host agent are deployed yet, so host lifecycle and signaling must be added through a trusted backend before streaming can work.
