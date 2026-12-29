@@ -74,3 +74,12 @@ Three database functions are now deployed:
 All three functions are executable only by the Supabase `service_role`; verification confirmed that neither `anon` nor `authenticated` can execute them. The matching migration is committed at `supabase/migrations/20261229142000_add_trusted_cloud_host_control_rpcs.sql`.
 
 These RPCs are control-plane foundations only. No host has been registered, no host agent is running, and no session is claimed by a real worker. Do not set a host online from the browser. The next prerequisite is a trusted host runtime and a server-side credential path; the service-role key must never be placed in the website or public repository. The Hugging Face ZeroGPU diagnostic is not suitable for this persistent host role.
+
+
+## Heartbeat-only host agent starter added (2026-12-29)
+
+A starter script and setup guide now exist under `host-agent/`:
+- `host-agent/heartbeat_agent.py` registers a host and sends a heartbeat every 30 seconds using the service-role-only RPCs.
+- `host-agent/README.md` documents server-side environment variables and security requirements.
+
+This is intentionally heartbeat-only: it does not claim sessions, launch games, accept player input, or stream media. It has not been deployed or run, and no GPU host is registered by this change. Keep the service-role key in a trusted host's private environment only; never add it to the website or GitHub source.
