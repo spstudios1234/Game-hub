@@ -36,3 +36,20 @@ The current commit implements the website-side library and session queue only. I
 - Browser users must only create/read their own sessions and catalog entries under RLS.
 - Host credentials must be server-side and scoped; never accept arbitrary command lines or executable URLs from users.
 - Keep public game catalog entries separate from private user entries.
+
+## Hugging Face GPU test link
+
+The Game Hub Cloud modal includes a direct link to the public diagnostic Space:
+https://huggingface.co/spaces/keralaplayer1/game-hub-gpu-server
+
+This link opens the Space so the user can manually run its short ZeroGPU test. It does not connect the Space as a persistent game host, and it does not create a streaming session.
+
+## Remaining implementation before real cloud gaming
+
+- A persistent or on-demand GPU host that can run approved game builds.
+- A host agent that securely claims a queued session and launches an allowlisted build.
+- WebRTC signaling and video/audio streaming between host and player.
+- Mobile-friendly input forwarding from Game Hub to the running game.
+- End-to-end tests proving that video is actually flowing before a session is marked as running.
+
+Supabase remains the metadata/session coordination layer; it is not the compute host.
