@@ -127,42 +127,69 @@
  function agentStatus(t){const n=document.getElementById('ghAgentStatus');if(n)n.textContent=t}
  function generatePromptGame(){
   const prompt=document.getElementById('ghAgentPrompt')?.value.trim()||'';
-  if(prompt.length<12){agentStatus('Please describe your game in at least a few words so I can build the world.');return}
-  if(!window.gameHubLoadScene){agentStatus('Studio is still loading. Please try again in a moment.');return}
+  if(prompt.length<12){agentStatus('Please describe your game in at least a few words.');return}
+  if(!window.gameHubLoadScene){agentStatus('Studio is still loading. Please try again.');return}
   const genre=document.getElementById('ghAgentGenre').value;
   const title=document.getElementById('ghAgentTitle').value.trim()||'My New Game';
   const lower=(prompt+' '+genre).toLowerCase();
-  const race=/race|racing|car|track|speed|kart/.test(lower);
-  const obby=/obby|obstacle|parkour|jump|platform/.test(lower);
-  const survival=/survival|island|forest|explore|adventure|dinosaur/.test(lower);
-  const palette=race?['#26334d','#e34b4b','#f5c84c','#e8eef7']:obby?['#344b80','#ff7d54','#f6d365','#55d6be']:['#376b55','#5d8fc7','#f2bd62','#8c75c9'];
+  const race=/race|racing|car|track|speed|kart/.test(lower)||genre==='Racing';
+  const obby=/obby|obstacle|parkour|jump|platform/.test(lower)||genre==='Obby';
+  const survival=/survival|island|forest|explore|adventure|dinosaur|zombie/.test(lower)||genre==='Survival';
+  const city=/city|town|roleplay|house|school|shop|street/.test(lower)||genre==='Roleplay';
+  const sim=/simulator|tycoon|factory|farm|build|business/.test(lower)||genre==='Simulator';
+  const p=race?['#18263b','#e33f42','#ffd45c','#dce9f6']:obby?['#24365c','#ff754e','#f8d66d','#51d6c4']:city?['#263c59','#5d9bd4','#f0b75e','#a78bfa']:sim?['#29483e','#79b85a','#f2cf70','#70b8c9']:['#234b3e','#4c91bd','#e8bd73','#9874c9'];
   const objects=[];
-  const put=(name,type,position,scale,color,rotation=[0,0,0])=>objects.push({name,type,position,rotation,scale,color,visible:true,assetUrl:null,assetPath:null});
-  put('World Base','Cube',[0,-.45,0],[24,.8,24],palette[0]);
-  put('Spawn Platform','Cylinder',[0,.15,8],[2.6,.3,2.6],palette[3]);
-  put('Spawn Marker','Sphere',[0,1,8],[.55,.55,.55],'#ffffff');
+  const put=(name,type,pos,scale,color,rot=[0,0,0])=>objects.push({name,type,position:pos,rotation:rot,scale,color,visible:true,assetUrl:null,assetPath:null});
+  const cube=(n,x,y,z,sx,sy,sz,col)=>put(n,'Cube',[x,y,z],[sx,sy,sz],col);
+  const sphere=(n,x,y,z,sx,sy,sz,col)=>put(n,'Sphere',[x,y,z],[sx,sy,sz],col);
+  const cyl=(n,x,y,z,sx,sy,sz,col)=>put(n,'Cylinder',[x,y,z],[sx,sy,sz],col);
+  const cone=(n,x,y,z,sx,sy,sz,col)=>put(n,'Cone',[x,y,z],[sx,sy,sz],col);
+  const torus=(n,x,y,z,sx,sy,sz,col)=>put(n,'Torus',[x,y,z],[sx,sy,sz],col);
+  // Large layered terrain and a designed central plaza.
+  cube('Landscape foundation',0,-.8,0,48,.8,48,p[0]);
+  cube('Main playable ground',0,-.25,0,40,.25,40,p[1]);
+  cube('Central plaza',0,-.08,0,12,.18,12,'#9aa9b7');
+  for(let i=-5;i<=5;i++){cube('Plaza paving '+i,i*1.05,.025,0,1,.04,11,'#b7c3ce');cube('Plaza paving cross '+i,0,.03,i*1.05,11,.04,1,'#aab7c3')}
+  cyl('Spawn dais',0,.18,13,4,.35,4,p[3]);torus('Spawn halo',0,.75,13,2.2,.22,2.2,'#ffffff');sphere('Spawn beacon',0,2,13,.5,.5,.5,'#fff3a6');
+  // Perimeter walls, corner towers, lamps and a coherent path network.
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.sin(a)*17,z=Math.cos(a)*17;cube('Perimeter wall '+(i+1),x,1,z,35,.7,.7,p[0],[0,a,0]);cyl('Corner tower '+(i+1),Math.sin(a+Math.PI/4)*16,1.8,Math.cos(a+Math.PI/4)*16,1.2,3.6,1.2,p[3]);cone('Tower roof '+(i+1),Math.sin(a+Math.PI/4)*16,4,Math.cos(a+Math.PI/4)*16,1.5,1.6,1.5,p[2])}
+  for(let i=0;i<18;i++){const z=11-i*1.35;cube('Walkway tile '+i,0,.08,z,3.4,.12,1.1,i%2?'#c3cbd3':'#8e9cab');if(i%2===0){cyl('Path lamp '+i,-2.5,1,z,.12,2,.12,'#f7d47a');sphere('Lamp glow '+i,-2.5,2.1,z,.22,.22,.22,'#fff0b2');cyl('Path lamp '+i+' right',2.5,1,z,.12,2,.12,'#f7d47a')}}
+  // Detailed themed area.
   if(race){
-   put('Starting Gate','Cube',[0,1,10],[12,2,.35],palette[1]);
-   for(let n=0;n<8;n++){const z=7-n*2.2;put('Track Lane '+(n+1),'Cube',[0,-.02,z],[9,.12,1.8],n%2?palette[0]:palette[2]);}
-   for(let n=0;n<6;n++)put('Track Barrier '+(n+1),'Cube',[n%2?5:-5,.45,-n*2],[.35,.9,1.1],palette[1]);
-   put('Finish Arch','Torus',[0,1,-12],[2.2,2.2,2.2],palette[2]);
+   cube('Grand racing circuit',0,.02,-7,13,.22,27,'#252b36');
+   for(let z=-19;z<7;z+=2){cube('Track centre dash '+z,0,.16,z,.18,.04,1,'#fff4d1')}
+   for(let z=-19;z<8;z+=1.8){cube('Left red-white curb',-6.35,.18,z,1,.16,1.2,z%2?'#ffffff':'#e54b4b');cube('Right red-white curb',6.35,.18,z,1,.16,1.2,z%2?'#ffffff':'#e54b4b')}
+   for(let i=0;i<10;i++){const z=6-i*2.5;cube('Pit garage '+i,-10,1.6,z,4,3.2,2.2,'#43536a');cube('Garage shutter '+i,-7.9,1.25,z, .12,2.4,1.7,'#a9bacb')}
+   cube('Starting gantry',0,4,7,14,.5,.7,p[2]);for(let x=-5;x<=5;x+=2.5)sphere('Start signal',x,4.7,7,.28,.28,.28,'#ff4a4a');
+   torus('Finish ring',0,2,-20,2.8,.3,2.8,p[2]);
+   for(let i=0;i<12;i++){const x=i%2?9:-9,z=8-i*2.4;cube('Safety barrier '+i,x,.65,z,1,.9,2,p[1])}
   }else if(obby){
-   for(let n=0;n<12;n++){const a=n*.72;put('Jump Platform '+(n+1),'Cube',[Math.sin(a)*4,.5+n*.28,6-n*1.7],[2.2,.35,1.8],palette[n%4]);}
-   put('Checkpoint Tower','Cylinder',[-5,2,-5],[1,4,1],palette[3]);
-   put('Finish Portal','Torus',[0,3,-15],[2,2,2],palette[2]);
+   for(let i=0;i<22;i++){const a=i*.48;const x=Math.sin(a)*6,z=8-i*1.25,y=.65+i*.24;cube('Precision jump platform '+i,x,y,z,2.5,.35,2.1,p[i%4]);if(i%3===0)torus('Floating checkpoint '+i,x,y+1,z,1,.16,1,p[2])}
+   for(let i=0;i<8;i++){const x=(i-3.5)*2.4;cone('Hazard spike '+i,x,.8,-8,1,.9,1,'#ed5261')}
+   cyl('Checkpoint tower',-9,3,-8,1.2,6,1.2,p[3]);torus('Victory portal',0,4,-23,2.4,.25,2.4,'#fff1a8');
+  }else if(city||sim){
+   // Roads, buildings, storefronts and props.
+   cube('Main asphalt avenue',0,.03,-7,11,.16,31,'#303947');for(let z=-21;z<8;z+=3)cube('Road marking',0,.14,z,.2,.04,1.5,'#f4e7b4');
+   for(let i=0;i<8;i++){const side=i%2?1:-1,z=6-Math.floor(i/2)*6,x=side*10,h=3+(i%3)*1.2;cube('Building '+i,x,h/2,z,5,h,5,i%2?'#6b829c':'#9aabc0');cube('Roof '+i,x,h+.12,z,5.3,.25,5.3,p[3]);for(let j=0;j<4;j++)cube('Window '+i+' '+j,x+side*(j%2?1:-1),1.4+Math.floor(j/2)*1.5,z+2.56,.8,.9,.08,'#9ee5f3');cube('Door '+i,x,1,z-2.58,1.1,2,.12,'#563e36');if(i%2===0)cube('Shop sign '+i,x,h+.65,z,3,.55,.15,p[2])}
+   for(let i=0;i<10;i++){const x=i%2?7:-7,z=8-Math.floor(i/2)*4;cyl('Street light '+i,x,2,z,.1,4,.1,'#d5dce4');sphere('Street light bulb '+i,x,4,z,.3,.3,.3,'#fff1a5')}
+   if(sim){cube('Simulator central machine',0,1.8,-5,4,3.6,4,'#526b83');torus('Machine energy ring',0,3.8,-5,2,.2,2,p[2]);for(let i=0;i<6;i++){cyl('Production unit '+i,-13+i*5,1.3,-17,1,2.6,1,p[i%4]);sphere('Production core '+i,-13+i*5,3,-17,.65,.65,.65,'#b7f4ff')}}
   }else{
-   for(let n=0;n<9;n++){const x=Math.sin(n*1.7)*8,z=Math.cos(n*1.7)*8;put('Island Rock '+(n+1),'Sphere',[x,.15,z],[1.5,.8,1.3],palette[n%4]);}
-   for(let n=0;n<7;n++){const x=(n-3)*2.2;put('Path Stone '+(n+1),'Cube',[x,.08,-n*2],[1.7,.2,1.2],palette[2]);}
-   put('Adventure Tower','Cylinder',[5,2,-5],[1.3,4,1.3],palette[3]);
-   put('Tree Trunk','Cylinder',[-6,1,-3],[.5,2,.5],'#79523a');
-   put('Tree Canopy','Sphere',[-6,2.8,-3],[1.8,1.8,1.8],'#3b9a61');
-   put('Finish Portal','Torus',[0,2,-13],[2,2,2],palette[1]);
+   // Expedition island with layered cliffs, forest, ruins and a river.
+   for(let i=0;i<18;i++){const a=i*Math.PI/9,x=Math.sin(a)*15,z=Math.cos(a)*15;sphere('Cliff outcrop '+i,x,-.1,z,2.8,1.5,2.6,i%2?'#477b58':'#38644b')}
+   cube('River bed',-5,.04,-5,3,.12,25,'#287fa8');for(let i=0;i<10;i++)cube('River stepping stone '+i,-5,.3,7-i*2,1.5,.35,1.3,'#b6aa91');
+   for(let i=0;i<24;i++){const a=i*2.399,x=Math.sin(a)*(7+(i%4)*1.1),z=Math.cos(a)*(7+(i%4)*1.1);cyl('Forest trunk '+i,x,1.4,z,.42,2.8,.42,'#79543b');sphere('Forest canopy '+i,x,3.1,z,1.7,1.5,1.7,i%2?'#3e9b61':'#28794e');sphere('Canopy highlight '+i,x+.4,3.5,z-.2,.8,.7,.8,'#6cba70')}
+   for(let i=0;i<6;i++){const x=-10+(i%3)*10,z=-10+Math.floor(i/3)*8;cube('Ancient ruin pillar '+i,x,1.6,z,.8,3.2,.8,'#b8a98e');cube('Ruin capital '+i,x,3.3,z,1.4,.3,1.4,'#d3c2a0')}
+   torus('Ancient portal',0,2,-17,2.4,.35,2.4,p[2]);
   }
-  for(let n=0;n<5;n++){const x=(n-2)*3;put('Light Beacon '+(n+1),'Cylinder',[x,.8,3],[.16,1.6,.16],palette[2]);}
+  // Decorative rocks, flower beds and flags bring the environment to life.
+  for(let i=0;i<28;i++){const a=i*2.4,x=Math.sin(a)*(13+(i%3)),z=Math.cos(a)*(13+(i%3));sphere('Decorative boulder '+i,x,.35,z,1+(i%3)*.25,.55,1.1,p[i%4]);if(i%2===0){cyl('Garden stem '+i,x,.7,z,.08,1.1,.08,'#3b7f50');sphere('Garden foliage '+i,x,1.25,z,.55,.45,.55,'#70c66b')}}
+  for(let i=0;i<12;i++){const x=(i%4-1.5)*7,z=-18+Math.floor(i/4)*4;cube('Banner pole '+i,x,2,z,.12,4,.12,'#d9e1eb');cube('Banner '+i,x+.8,3,z,.9,1.2,.12,p[i%4])}
+  // Apply a higher-detail graphics preset when the device supports it.
+  const quality=document.getElementById('graphicsQuality');if(quality){quality.value='4';quality.dispatchEvent(new Event('change'))}
   window.gameHubLoadScene(objects);
   agentMeta={title,description:prompt,category:genre,visibility:document.getElementById('ghAgentVisibility').value};
-  agentStatus('Starter world generated: '+objects.length+' editable objects. Inspect and edit the scene, then choose Publish to Game Hub.');
-  const statusNode=document.getElementById('status');if(statusNode)statusNode.textContent='● Agent generated '+objects.length+' objects';
+  agentStatus('High-detail '+genre+' world generated with '+objects.length+' editable objects. Set graphics to Ultra/Extreme if your device runs smoothly, then inspect and publish.');
+  const statusNode=document.getElementById('status');if(statusNode)statusNode.textContent='● High-detail Agent world · '+objects.length+' objects';
  }
  async function publishPromptGame(){
   if(!user){agentStatus('Please sign in to publish your game.');return}
